@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090d16">
+<title>剧集网盘搜索</title>
+<style>
+  :root{
+    --bg:#090d16;--bg-soft:#0f1523;--card:#131a29;--card-hover:#161f31;--text:#eef2ff;
+    --muted:#8b96ad;--accent:#5b9dff;--accent-2:#7c5cff;--border:rgba(255,255,255,.08);
+    --chip:#1a2235;--ok:#34d399;--quark:#ffd166;--baidu:#60a5fa;--uc:#c084fc;--xunlei:#38bdf8;--mark:rgba(91,157,255,.28);
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(900px 500px at 85% -10%, rgba(91,157,255,.16), transparent 60%),
+               radial-gradient(700px 400px at 0% 0%, rgba(124,92,255,.12), transparent 55%), var(--bg);
+    color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    padding-bottom:calc(46px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased;min-height:100vh;
+  }
+  header{
+    position:sticky;top:0;z-index:30;background:rgba(9,13,22,.82);
+    backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);
+    border-bottom:1px solid var(--border);padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
+  }
+  .topbar{display:flex;align-items:center;gap:8px;max-width:1120px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+  .brand-icon{width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;font-size:16px;flex:none;box-shadow:0 6px 18px rgba(91,157,255,.35)}
+  .brand-text{min-width:0}
+  .brand-text h1{margin:0;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand-text p{margin:1px 0 0;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:8px 11px;border-radius:11px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--text);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;line-height:1.2;transition:.18s}
+  .btn:hover{border-color:rgba(91,157,255,.55);color:#cfe0ff;background:rgba(91,157,255,.08)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent;color:#fff;box-shadow:0 8px 20px rgba(91,157,255,.28)}
+  .btn.icon-btn{padding:8px;width:34px;height:34px}
+  .search-wrap{max-width:1120px;margin:10px auto 0;display:flex;gap:8px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:14px;padding:6px}
+  .search-wrap:focus-within{border-color:rgba(91,157,255,.65);box-shadow:0 0 0 4px rgba(91,157,255,.12)}
+  .search-icon{width:34px;display:grid;place-items:center;color:var(--muted);flex:none}
+  .search-wrap input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--text);font-size:15px;padding:7px 0}
+  .search-clear{border:none;background:transparent;color:var(--muted);width:30px;flex:none;cursor:pointer;font-size:16px;display:none}
+  .search-clear.show{display:block}
+  .actions{max-width:1120px;margin:10px auto 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .hint{font-size:11px;color:var(--muted);line-height:1.5}
+  .filters{max-width:1120px;margin:10px auto 0;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .filter{padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--muted);font-size:12px;cursor:pointer;white-space:nowrap}
+  .filter.active{color:#fff;border-color:rgba(91,157,255,.65);background:linear-gradient(135deg,rgba(91,157,255,.25),rgba(124,92,255,.2))}
+  .panel{display:none;max-width:1120px;margin:10px auto 0;padding:12px;border:1px solid var(--border);border-radius:14px;background:rgba(19,26,41,.92);box-shadow:var(--shadow)}
+  .panel.open{display:block}
+  .panel label{display:block;font-size:11px;color:var(--muted);margin:0 0 5px}
+  .panel input[type=text],.panel input[type=password]{width:100%;padding:10px 11px;border-radius:10px;border:1px solid var(--border);background:var(--bg-soft);color:var(--text);font-size:13px;outline:none;margin-bottom:10px}
+  .panel .chk{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);margin-bottom:8px}
+  .stats{max-width:1120px;margin:9px auto 0;font-size:11px;color:var(--muted);line-height:1.5;padding:0 1px}
+  main{max-width:1120px;margin:0 auto;padding:12px 12px 70px}
+  .list{display:flex;flex-direction:column;gap:12px}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0) 45%),var(--card);border:1px solid var(--border);border-radius:16px;padding:13px;box-shadow:0 4px 20px rgba(0,0,0,.16)}
+  .card:hover{border-color:rgba(91,157,255,.28);background-color:var(--card-hover)}
+  .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--muted);margin-bottom:10px}
+  .badge{background:var(--chip);padding:3px 8px;border-radius:999px;font-size:11px;color:#9aa7bf;border:1px solid rgba(255,255,255,.04)}
+  .badge.manual{color:var(--ok);border-color:rgba(52,211,153,.25);background:rgba(52,211,153,.08)}
+  .badge.ocr{color:#7dd3fc;border-color:rgba(56,189,248,.25);background:rgba(56,189,248,.08)}
+  .badge.live{color:#f9a8d4;border-color:rgba(244,114,182,.25);background:rgba(244,114,182,.08)}
+  .badge.multi{color:var(--quark);border-color:rgba(255,209,102,.25);background:rgba(255,209,102,.08)}
+  .badge.review{color:#93c5fd;border-color:rgba(96,165,250,.25);background:rgba(96,165,250,.08)}
+  .drama-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:12px;padding:6px 8px 6px 10px}
+  .drama-label{font-size:11px;color:var(--muted);flex:none;padding:3px 6px;border-radius:6px;background:rgba(255,255,255,.04)}
+  .drama-input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--text);font-size:15px;font-weight:600;padding:4px 0}
+  .drama-list{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+  .drama-chip{font-size:11px;padding:3px 9px;border-radius:999px;background:rgba(91,157,255,.12);color:#a9c8ff;border:1px solid rgba(91,157,255,.25);cursor:pointer}
+  .links{display:flex;flex-direction:column;gap:7px}
+  .link{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:rgba(255,255,255,.035);border:1px solid var(--border);border-radius:11px;padding:8px 9px;font-size:12px}
+  .plat{font-size:11px;font-weight:600;padding:3px 7px;border-radius:7px;background:#232d42;color:var(--accent);flex:none}
+  .plat.quark{color:var(--quark)}.plat.baidu{color:var(--baidu)}.plat.uc{color:var(--uc)}.plat.xunlei{color:var(--xunlei)}
+  .link a{color:#cfe0ff;text-decoration:none;flex:1;min-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .code{font-size:11px;color:var(--ok);background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.22);padding:3px 7px;border-radius:7px;flex:none}
+  .copy{font-size:11px;font-weight:600;padding:5px 9px;border-radius:8px;border:1px solid rgba(91,157,255,.28);background:rgba(91,157,255,.12);color:#9cc2ff;cursor:pointer;flex:none}
+  .copy.copied{background:rgba(52,211,153,.2);border-color:rgba(52,211,153,.4);color:var(--ok)}
+  .footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:9px;border-top:1px dashed rgba(255,255,255,.07)}
+  .toggle-text{font-size:11px;padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--muted)}
+  .postlink{font-size:12px;color:#8fa2c7;text-decoration:none}
+  .text{font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word;color:#c7d1e3;margin:10px 0 2px;max-height:360px;overflow:auto;padding:10px 11px;background:rgba(8,12,20,.65);border-radius:11px;border:1px solid rgba(255,255,255,.06);display:none}
+  .ocr-block{margin-top:10px;padding-top:9px;border-top:1px dashed rgba(255,255,255,.08)}
+  .ocr-label{font-size:11px;color:var(--muted);margin-bottom:4px}
+  mark{background:var(--mark);color:#fff;border-radius:4px;padding:0 3px;font-weight:600}
+  .empty{color:var(--muted);text-align:center;padding:60px 18px;font-size:14px;line-height:1.9;border:1px dashed var(--border);border-radius:16px;background:rgba(255,255,255,.02)}
+  .more-wrap{text-align:center;padding:18px 0 6px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🎬</div>
+      <div class="brand-text">
+        <h1>剧集网盘搜索</h1>
+        <p>仓库自动抓取 + 云端共享 + 全微博实时搜索</p>
+      </div>
+    </div>
+    <button class="btn icon-btn" id="toggleCfg" title="代理设置">⚙️</button>
+    <button class="btn" id="reload">刷新</button>
+  </div>
+
+  <div class="search-wrap">
+    <div class="search-icon">🔍</div>
+    <input id="q" type="search" placeholder="输入剧名，如：可以爱吗" autocomplete="off">
+    <button class="search-clear" id="clearQ">×</button>
+    <button class="btn primary" id="doSearch">搜已有</button>
+  </div>
+
+  <div class="actions">
+    <button class="btn primary" id="liveSearch">⚡ 全微博实时搜索</button>
+    <span class="hint">含评论补充 · 缺剧名自动 OCR · 结果自动存云端</span>
+  </div>
+
+  <div class="panel" id="cfgPanel">
+    <label>Worker 地址</label>
+    <input type="text" id="workerUrl" placeholder="https://xxx.workers.dev">
+    <label>访问口令（可选）</label>
+    <input type="password" id="workerKey" placeholder="没有设置可留空">
+    <div class="chk"><input type="checkbox" id="liveOcrChk" checked>实时搜索时对缺剧名帖子做图片 OCR（最多 5 条）</div>
+    <div class="chk"><input type="checkbox" id="liveCommentsChk" checked>实时搜索时自动查热评补充链接</div>
+    <button class="btn primary" id="saveCfg">保存到本机</button>
+  </div>
+
+  <div class="filters" id="filters">
+    <button class="filter active" data-p="all">全部</button>
+    <button class="filter" data-p="百度">百度</button>
+    <button class="filter" data-p="夸克">夸克</button>
+    <button class="filter" data-p="UC">UC</button>
+    <button class="filter" data-p="迅雷">迅雷</button>
+  </div>
+
+  <div class="stats" id="stats">正在加载数据...</div>
+</header>
+
+<main>
+  <div class="list" id="list"></div>
+  <div class="more-wrap" id="moreWrap" style="display:none">
+    <button class="btn" id="loadMore">加载更多</button>
+  </div>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  const LOCAL_OVERRIDE_KEY = "wb_share_drama_override_v1";
+  const WORKER_CFG_KEY = "wb_search_worker_cfg_v2";
+  const PAGE_SIZE = 60;
+
+  const $ = id => document.getElementById(id);
+  const listEl = $("list"), statsEl = $("stats"), qInput = $("q");
+  const moreWrap = $("moreWrap"), loadMoreBtn = $("loadMore");
+  const clearQBtn = $("clearQ");
+
+  let records = [];
+  let updatedAt = "";
+  let platformFilter = "all";
+  let overrides = {};
+  let filtered = [];
+  let visibleCount = PAGE_SIZE;
+  let workerCfg = { url: "", key: "", liveOcr: true, liveComments: true };
+  let liveLoading = false;
+
+  function escapeHtml(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+  function escapeRegExp(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function normText(s){
+    return String(s || "").toLowerCase().replace(/[，,。.、！!？?《》“”"'：:；;（）()\[\]【】#＃|\/\\_-]+/g, " ").replace(/[\s\u3000]+/g, " ").trim();
+  }
+  function tokenize(q){ return normText(q).split(" ").filter(Boolean); }
+  function highlight(text, keywords){
+    let html = escapeHtml(text || "");
+    const parts = keywords.filter(Boolean).map(k => escapeRegExp(escapeHtml(k)));
+    if(!parts.length) return html;
+    parts.sort((a,b)=>b.length-a.length);
+    return html.replace(new RegExp(parts.join("|"), "gi"), m => `<mark>${m}</mark>`);
+  }
+  function parseTime(s){
+    if(!s) return 0;
+    let str = String(s).trim();
+    const tEn = Date.parse(str); if(!isNaN(tEn)) return tEn;
+    const m = str.match(/^(\d{2})-(\d{2})-(\d{2})\s+(.+)$/);
+    if(m) str = `20${m[1]}-${m[2]}-${m[3]} ${m[4]}`;
+    const t = Date.parse(str.replace(/-/g, "/"));
+    return isNaN(t) ? 0 : t;
+  }
+  function keyOf(r){
+    const base = r.mid || r.post_url || ((r.drama || "") + "|" + (r.created_at || ""));
+    const sub = Number(r.sub_index || 0);
+    const block = Number(r.block_index || 0);
+    return sub ? `${base}#${sub}` : (block ? `${base}#b${block}` : base);
+  }
+  function platformOfUrl(u){
+    const s = String(u || "").toLowerCase();
+    if(s.includes("pan.baidu.com") || s.includes("yun.baidu.com")) return "百度(B)";
+    if(s.includes("pan.quark.cn") || s.includes("quark.cn")) return "夸克(K)";
+    if(s.includes("uc.cn")) return "UC(U)";
+    if(s.includes("xunlei.com")) return "迅雷(X)";
+    if(s.includes("aliyundrive") || s.includes("alipan")) return "阿里(A)";
+    return "";
+  }
+  function cleanList(arr){
+    const out=[],seen=new Set();
+    for(const x of (Array.isArray(arr)?arr:[])){
+      const d=String(x||"").trim(); if(!d) continue;
+      const k=normText(d).replace(/\s+/g,""); if(!k||seen.has(k)) continue;
+      seen.add(k); out.push(d);
+    }
+    return out;
+  }
+  function normalize(r){
+    const links = (Array.isArray(r.link_items) ? r.link_items : []).map(x => {
+      const url = x && x.url ? String(x.url) : "";
+      if(!url) return null;
+      let plat = platformOfUrl(url) || x.platform || "其他";
+      if(plat.includes("UC") || plat === "u" || plat === "U") plat = "UC(U)";
+      if(plat.includes("迅雷")) plat = "迅雷(X)";
+      if(plat.includes("阿里")) plat = "阿里(A)";
+      if(plat.includes("百度")) plat = "百度(B)";
+      if(plat.includes("夸克")) plat = "夸克(K)";
+      return { platform: plat, url, code: x.code || "", code_source: x.code_source || "" };
+    }).filter(Boolean);
+    const seen=new Set(),dedup=[];
+    for(const x of links){ if(seen.has(x.url)) continue; seen.add(x.url); dedup.push(x); }
+    let drama = String(r.drama || "").trim();
+    let dramaList = cleanList(r.drama_list);
+    if(!dramaList.length && drama) dramaList=[drama];
+    if(drama && !dramaList.some(d=>normText(d)===normText(drama))) dramaList.unshift(drama);
+    return {
+      uid:String(r.uid||""), username:r.username||"", mid:String(r.mid||r.id||""),
+      sub_index:Number(r.sub_index||0), block_index:Number(r.block_index||0), multi_index:Number(r.multi_index||0),
+      drama_total:Number(r.drama_total||dramaList.length||0), created_at:r.created_at||"",
+      drama, drama_list:dramaList, drama_source:r.drama_source||"", drama_manual:!!r.drama_manual,
+      text:r.text||"", image_text:r.image_text||"", link_items:dedup, post_url:r.post_url||"",
+      live:!!r.live, pics:Array.isArray(r.pics)?r.pics:[], comments_checked:!!r.comments_checked
+    };
+  }
+
+  function loadOverrides(){ try{ const raw=localStorage.getItem(LOCAL_OVERRIDE_KEY); const obj=raw?JSON.parse(raw):{}; overrides=obj&&typeof obj==="object"?obj:{}; }catch(e){overrides={};} }
+  function saveOverrides(){ try{ localStorage.setItem(LOCAL_OVERRIDE_KEY, JSON.stringify(overrides)); }catch(e){} }
+  function loadWorkerCfg(){
+    try{ const raw=localStorage.getItem(WORKER_CFG_KEY); const obj=raw?JSON.parse(raw):{};
+      workerCfg={ url:obj.url||"", key:obj.key||"", liveOcr:obj.liveOcr!==false, liveComments:obj.liveComments!==false };
+    }catch(e){ workerCfg={url:"",key:"",liveOcr:true,liveComments:true}; }
+    $("workerUrl").value=workerCfg.url; $("workerKey").value=workerCfg.key;
+    $("liveOcrChk").checked=workerCfg.liveOcr; $("liveCommentsChk").checked=workerCfg.liveComments;
+  }
+  function saveWorkerCfg(){
+    workerCfg={ url:$("workerUrl").value.trim().replace(/\/+$/,""), key:$("workerKey").value.trim(), liveOcr:$("liveOcrChk").checked, liveComments:$("liveCommentsChk").checked };
+    try{ localStorage.setItem(WORKER_CFG_KEY, JSON.stringify(workerCfg)); }catch(e){}
+    statsEl.textContent="Worker 设置已保存";
+  }
+  function mergeIncoming(incoming){
+    const map=new Map();
+    for(const r of records) map.set(keyOf(r), r);
+    for(const r0 of incoming){
+      const r=normalize(r0); const k=keyOf(r); const old=map.get(k);
+      if(old){
+        if(!r.drama && old.drama){ r.drama=old.drama; r.drama_list=old.drama_list; }
+        if(!r.image_text && old.image_text) r.image_text=old.image_text;
+        if(!r.username && old.username) r.username=old.username;
+        if((!r.link_items||!r.link_items.length) && old.link_items) r.link_items=old.link_items;
+        if((!r.pics||!r.pics.length) && old.pics && old.pics.length) r.pics=old.pics;
+      }
+      map.set(k, r);
+    }
+    records=[...map.values()];
+  }
+  async function saveToCloud(list){
+    if(!workerCfg.url || !list || !list.length) return;
+    try{
+      const u=new URL(workerCfg.url.replace(/\/+$/,"")+"/save");
+      if(workerCfg.key) u.searchParams.set("key", workerCfg.key);
+      await fetch(u.toString(), { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({records:list.map(normalize)}) });
+    }catch(e){}
+  }
+  async function loadCloudRecords(){
+    if(!workerCfg.url) return;
+    try{
+      const u=new URL(workerCfg.url.replace(/\/+$/,"")+"/records");
+      if(workerCfg.key) u.searchParams.set("key", workerCfg.key);
+      const resp=await fetch(u.toString(), {cache:"no-store"});
+      const data=await resp.json();
+      if(data && data.ok && Array.isArray(data.records)) mergeIncoming(data.records);
+    }catch(e){}
+  }
+  async function loadRemote(){
+    statsEl.textContent="正在加载数据...";
+    try{
+      const resp=await fetch("data.json?t="+Date.now(), {cache:"no-store"});
+      if(resp.ok){
+        const data=await resp.json();
+        let arr=[];
+        if(Array.isArray(data)){ arr=data; updatedAt=""; }
+        else { arr=Array.isArray(data.records)?data.records:[]; updatedAt=data.updated_at||""; }
+        records=arr.map(normalize).map(r=>{
+          const k=keyOf(r);
+          if(overrides[k]){ r.drama=overrides[k]; r.drama_manual=true; r.drama_source="manual"; if(!r.drama_list.some(d=>normText(d)===normText(r.drama))) r.drama_list.unshift(r.drama); }
+          return r;
+        }).filter(r=>r.link_items&&r.link_items.length);
+      }
+    }catch(e){}
+    await loadCloudRecords();
+    visibleCount=PAGE_SIZE;
+    render();
+  }
+
+  let tesseractPromise=null;
+  function loadTesseract(){
+    if(window.Tesseract) return Promise.resolve(window.Tesseract);
+    if(tesseractPromise) return tesseractPromise;
+    tesseractPromise=new Promise((resolve,reject)=>{
+      const s=document.createElement("script");
+      s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+      s.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error("Tesseract 加载失败"));
+      s.onerror=()=>reject(new Error("Tesseract 加载失败"));
+      document.head.appendChild(s);
+    });
+    return tesseractPromise;
+  }
+  function cleanDramaFromOcr(s){
+    if(!s) return "";
+    let t=String(s).replace(/\u00a0/g," ").replace(/[ \t]+/g," ").trim();
+    t=t.replace(/^[《【\[#「『“"'`\s]+/,"").replace(/[》】\]#」』”"'`\s]+$/,"");
+    t=t.replace(/^(?:泰剧|日剧|韩剧|美剧|英剧|国产剧|国剧|台剧|港剧|短剧|微短剧|网剧|电视剧|动漫|综艺|电影|欧美剧|欧美|腐剧|AI剧|AI|GL|BL|百合剧|百合|双女主剧|双女主|新剧|热播剧|热播|剧集)[：:\s\-_·|]*/i,"").trim();
+    t=t.replace(/^[，,。.、！!？?：:；;|\-_/\\\s]+/,"").replace(/[，,。.、！!？?：:；;|\-_/\\\s]+$/,"").trim();
+    if(t.length<2||t.length>40) return "";
+    if(/(?:提取码|密码|网盘|百度|夸克|UC|迅雷|更新|完结|全集|中字|高清|1080|4K|扫码|关注|点赞)/i.test(t)) return "";
+    return t;
+  }
+  function extractDramasFromOcrText(text){
+    const raw=String(text||"").replace(/\r/g,"\n"), out=[], seen=new Set();
+    const push=d=>{ const c=cleanDramaFromOcr(d); if(!c) return; const k=normText(c).replace(/\s+/g,""); if(!k||seen.has(k)) return; seen.add(k); out.push(c); };
+    for(const m of raw.matchAll(/《([^《》\n]{1,80})》/g)) push(m[1]);
+    if(!out.length){ for(const line of raw.split(/\n+/)){ const l2=line.replace(/^[\s•·●○\d\.、\)）\-_]+/,"").trim(); if(!l2||/^[\d\s\.\-_/:]+$/.test(l2)) continue; push(l2); } }
+    return out.slice(0,10);
+  }
+  async function ocrRecordPics(rec){
+    if(!rec||!rec.pics||!rec.pics.length||rec.drama) return;
+    try{
+      const T=await loadTesseract();
+      const {data}=await T.recognize(rec.pics[0], "chi_sim", { langPath:"https://cdn.jsdelivr.net/npm/@tesseract.js-data/chi_sim/4.0.0_best_int" });
+      const text=String((data&&data.text)||"").trim(); if(!text) return;
+      rec.image_text=text.slice(0,2000);
+      const dramas=extractDramasFromOcrText(text);
+      if(dramas.length){ rec.drama=dramas[0]; rec.drama_list=dramas; rec.drama_source="image"; rec.drama_total=dramas.length>1?dramas.length:0; }
+    }catch(e){}
+  }
+
+  async function liveSearch(){
+    if(liveLoading) return;
+    const kw=qInput.value.trim();
+    if(!kw){ alert("请先输入剧名或关键词"); return; }
+    if(!workerCfg.url){ $("cfgPanel").classList.add("open"); alert("请先点右上角 ⚙️，填入 Worker 地址"); return; }
+    liveLoading=true;
+    const btn=$("liveSearch"); btn.disabled=true; btn.textContent="⏳ 实时搜索中...";
+    statsEl.textContent=`正在全微博搜索“${kw}”...`;
+    try{
+      const all=[]; const maxPages=2;
+      for(let page=1;page<=maxPages;page++){
+        const u=new URL(workerCfg.url.replace(/\/+$/,"")+"/search");
+        u.searchParams.set("q", kw); u.searchParams.set("page", String(page));
+        if(workerCfg.key) u.searchParams.set("key", workerCfg.key);
+        u.searchParams.set("comments", workerCfg.liveComments?"1":"0");
+        const resp=await fetch(u.toString(), {cache:"no-store"});
+        const data=await resp.json();
+        if(!data.ok) throw new Error(data.msg||("HTTP "+resp.status));
+        const arr=Array.isArray(data.records)?data.records:[];
+        for(const r of arr) r.live=true;
+        all.push(...arr);
+        if(arr.length<5) break;
+      }
+      mergeIncoming(all);
+      if(workerCfg.liveOcr){
+        const needOcr=all.filter(r=>!r.drama&&r.pics&&r.pics.length).slice(0,5);
+        if(needOcr.length){
+          statsEl.textContent=`正在识别 ${needOcr.length} 条缺剧名帖子的图片...`;
+          for(const r of needOcr) await ocrRecordPics(r);
+          mergeIncoming(all);
+        }
+      }
+      await saveToCloud(all);
+      visibleCount=Math.max(visibleCount,PAGE_SIZE);
+      render();
+      statsEl.textContent=`全微博实时搜索“${kw}”完成：保留带网盘 ${all.length} 条，已合并并保存到云端`;
+    }catch(e){
+      statsEl.textContent="全微博实时搜索失败："+e.message;
+    }finally{
+      liveLoading=false; btn.disabled=false; btn.textContent="⚡ 全微博实时搜索";
+    }
+  }
+
+  function render(){
+    const qRaw=qInput.value||"", keywords=tokenize(qRaw);
+    clearQBtn.classList.toggle("show", !!qRaw);
+    filtered=records.filter(r=>{
+      if(platformFilter!=="all"){
+        const has=(r.link_items||[]).some(x=>x.platform.includes(platformFilter));
+        if(!has) return false;
+      }
+      if(!keywords.length) return true;
+      const hay=normText([r.drama,...(r.drama_list||[]),r.text,r.image_text,r.uid,r.username,r.created_at,...(r.link_items||[]).map(x=>`${x.platform} ${x.url} ${x.code}`)].join(" "));
+      return keywords.every(k=>hay.includes(k));
+    }).sort((a,b)=>{
+      if(keywords.length){
+        const q=keywords.join(" ");
+        const score=r=>{ let s=0; if(normText(r.drama).includes(q)) s+=4; if((r.drama_list||[]).some(d=>normText(d).includes(q))) s+=3; if(normText(r.text).includes(q)) s+=1; if(normText(r.image_text).includes(q)) s+=1; return s; };
+        const sa=score(a), sb=score(b); if(sa!==sb) return sb-sa;
+      }
+      const ta=parseTime(a.created_at), tb=parseTime(b.created_at); if(ta!==tb) return tb-ta;
+      if(String(a.mid)===String(b.mid)) return (a.sub_index||0)-(b.sub_index||0);
+      return String(b.mid).localeCompare(String(a.mid));
+    });
+    const totalLinks=records.reduce((n,r)=>n+(r.link_items||[]).length,0);
+    statsEl.textContent=`共 ${records.length} 条 · ${totalLinks} 个链接`+(keywords.length?` · 搜索“${qRaw.trim()}”命中 ${filtered.length} 条`:"")+(platformFilter!=="all"?` · 筛选：${platformFilter}`:"")+(updatedAt?` · 更新：${updatedAt}`:"");
+    renderList(keywords);
+  }
+
+  function renderList(keywords){
+    if(!filtered.length){
+      listEl.innerHTML=`<div class="empty">${records.length?"没有匹配的结果，换个关键词，或点“⚡ 全微博实时搜索”":"还没有数据，点上方“⚡ 全微博实时搜索”试试"}</div>`;
+      moreWrap.style.display="none"; return;
+    }
+    const slice=filtered.slice(0,visibleCount);
+    listEl.innerHTML=slice.map(r=>{
+      const key=keyOf(r);
+      const linksHtml=(r.link_items||[]).map(x=>{
+        const cls=x.platform.includes("夸克")?"quark":x.platform.includes("百度")?"baidu":x.platform.includes("UC")?"uc":x.platform.includes("迅雷")?"xunlei":"";
+        return `<div class="link"><span class="plat ${cls}">${escapeHtml(x.platform)}</span><a href="${escapeHtml(x.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(x.url)}</a>${x.code?`<span class="code">码 ${escapeHtml(x.code)}</span>`:""}<button class="copy" data-url="${escapeHtml(x.url)}" data-code="${escapeHtml(x.code||"")}">复制</button></div>`;
+      }).join("")||`<span class="badge">暂无链接</span>`;
+      const author=r.username?`@${escapeHtml(r.username)}`:`UID ${escapeHtml(r.uid||"-")}`;
+      const hasBody=!!(r.text||r.image_text);
+      const multiChips=(r.drama_list&&r.drama_list.length>1)?`<div class="drama-list">${r.drama_list.slice(0,8).map(d=>`<span class="drama-chip" data-drama="${escapeHtml(d)}">${highlight(d,keywords)}</span>`).join("")}</div>`:"";
+      return `<div class="card">
+        <div class="meta">
+          <span class="badge">${author}</span>
+          ${r.live?`<span class="badge live">实时搜索</span>`:""}
+          ${r.comments_checked?`<span class="badge review">已查评论</span>`:""}
+          ${r.sub_index?`<span class="badge multi">合集 ${r.sub_index}</span>`:""}
+          ${(r.drama_list&&r.drama_list.length>1)?`<span class="badge multi">多剧名 ${r.drama_list.length}</span>`:""}
+          <span class="badge">${escapeHtml(r.created_at||"未知时间")}</span>
+          <span class="badge">${(r.link_items||[]).length} 链接</span>
+          ${r.drama_source==="image"?`<span class="badge ocr">图内识别</span>`:""}
+          ${r.drama_manual?`<span class="badge manual">手动剧名</span>`:""}
+        </div>
+        <div class="drama-row"><span class="drama-label">剧名</span><input class="drama-input" data-key="${escapeHtml(key)}" value="${escapeHtml(r.drama||"")}" placeholder="可手动填剧名"></div>
+        ${multiChips}
+        <div class="links">${linksHtml}</div>
+        <div class="footer">
+          ${hasBody?`<button class="btn toggle-text" data-key="${escapeHtml(key)}">展开正文</button>`:""}
+          ${r.post_url?`<a class="postlink" href="${escapeHtml(r.post_url)}" target="_blank" rel="noopener noreferrer">查看原博 ↗</a>`:""}
+        </div>
+        ${hasBody?`<div class="text" data-key="${escapeHtml(key)}" style="display:none">${r.text?`<div>${highlight(r.text,keywords)}</div>`:""}${r.image_text?`<div class="ocr-block"><div class="ocr-label">图片识别文字：</div>${highlight(r.image_text,keywords)}</div>`:""}</div>`:""}
+      </div>`;
+    }).join("");
+    if(filtered.length>visibleCount){ moreWrap.style.display="block"; loadMoreBtn.textContent=`加载更多（已显示 ${visibleCount}/${filtered.length}）`; }
+    else moreWrap.style.display="none";
+  }
+
+  function copyText(text){
+    if(navigator.clipboard&&navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(()=>fallbackCopy(text));
+    fallbackCopy(text); return Promise.resolve();
+  }
+  function fallbackCopy(text){
+    const ta=document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select(); try{document.execCommand("copy");}catch(e){} document.body.removeChild(ta);
+  }
+
+  let overrideSaveTimer=null;
+  function scheduleSaveOverride(key,val){
+    overrides[key]=val; saveOverrides();
+    if(overrideSaveTimer) clearTimeout(overrideSaveTimer);
+    overrideSaveTimer=setTimeout(()=>{ overrideSaveTimer=null; const rec=records.find(r=>keyOf(r)===key); if(rec) saveToCloud([rec]); },800);
+  }
+
+  qInput.addEventListener("input",()=>{visibleCount=PAGE_SIZE;render();});
+  qInput.addEventListener("compositionend",()=>{visibleCount=PAGE_SIZE;render();});
+  qInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();visibleCount=PAGE_SIZE;render();}});
+  clearQBtn.addEventListener("click",()=>{qInput.value="";visibleCount=PAGE_SIZE;render();qInput.focus();});
+  $("doSearch").addEventListener("click",()=>{visibleCount=PAGE_SIZE;render();});
+  $("reload").addEventListener("click",()=>{visibleCount=PAGE_SIZE;loadRemote();});
+  $("liveSearch").addEventListener("click",liveSearch);
+  $("toggleCfg").addEventListener("click",()=>$("cfgPanel").classList.toggle("open"));
+  $("saveCfg").addEventListener("click",saveWorkerCfg);
+  loadMoreBtn.addEventListener("click",()=>{visibleCount+=PAGE_SIZE;renderList(tokenize(qInput.value||""));});
+  $("filters").addEventListener("click",e=>{const b=e.target.closest(".filter");if(!b)return;document.querySelectorAll(".filter").forEach(x=>x.classList.remove("active"));b.classList.add("active");platformFilter=b.dataset.p;visibleCount=PAGE_SIZE;render();});
+  listEl.addEventListener("click",e=>{
+    const t=e.target;
+    if(t.classList.contains("copy")){
+      const url=t.dataset.url||"", code=t.dataset.code||"", text=code?`${url} 提取码:${code}`:url;
+      copyText(text).then(()=>{const old=t.textContent;t.textContent="已复制";t.classList.add("copied");setTimeout(()=>{t.textContent=old;t.classList.remove("copied");},1200);});
+      return;
+    }
+    if(t.classList.contains("toggle-text")){
+      const card=t.closest(".card"), textEl=card?card.querySelector(".text"):null; if(!textEl) return;
+      const hidden=textEl.style.display==="none"||!textEl.style.display;
+      textEl.style.display=hidden?"block":"none"; t.textContent=hidden?"收起正文":"展开正文"; return;
+    }
+    if(t.classList.contains("drama-chip")){
+      qInput.value=t.dataset.drama||""; visibleCount=PAGE_SIZE; render(); window.scrollTo({top:0,behavior:"smooth"});
+    }
+  });
+  listEl.addEventListener("change",e=>{
+    if(!e.target.classList.contains("drama-input")) return;
+    const key=e.target.dataset.key, val=e.target.value.trim();
+    const rec=records.find(r=>keyOf(r)===key); if(!rec) return;
+    rec.drama=val; rec.drama_manual=true; rec.drama_source="manual";
+    if(val&&!rec.drama_list.some(d=>normText(d)===normText(val))) rec.drama_list.unshift(val);
+    scheduleSaveOverride(key,val);
+    const metaEl=e.target.closest(".card").querySelector(".meta");
+    if(metaEl&&!metaEl.querySelector(".manual")){ const span=document.createElement("span"); span.className="badge manual"; span.textContent="手动剧名"; metaEl.appendChild(span); }
+  });
+
+  loadOverrides(); loadWorkerCfg(); loadRemote();
+})();
+</script>
+</body>
+</html>
