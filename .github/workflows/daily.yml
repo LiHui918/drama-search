@@ -1,0 +1,38 @@
+name: Daily Weibo Drama Crawl
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install deps
+        run: pip install requests pillow numpy rapidocr-onnxruntime
+      - name: Crawl
+        env:
+          WEIBO_COOKIE: ${{ secrets.WEIBO_COOKIE }}
+          MAX_PAGES: '2'
+          OCR_MAX_POSTS: '50'
+        run: python crawler.py
+      - name: Commit data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "update data $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git push
+          fi
